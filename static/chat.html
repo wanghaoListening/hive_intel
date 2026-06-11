@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>Hive Intel Chat</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; }
+    #messages { border: 1px solid #ddd; border-radius: 8px; padding: 1rem; min-height: 320px; margin-bottom: 1rem; }
+    .msg { margin: 0.5rem 0; }
+    .user { color: #0066cc; }
+    .assistant { color: #333; white-space: pre-wrap; }
+    input { width: 70%; padding: 0.5rem; }
+    button { padding: 0.5rem 1rem; }
+  </style>
+</head>
+<body>
+  <h1>Hive Intel 选品助手</h1>
+  <div id="messages"></div>
+  <input id="input" placeholder="例如：Ozon 最近什么最火？" />
+  <button onclick="send()">发送</button>
+  <script>
+    let sessionId = null;
+    const apiKey = 'dev-api-key';
+
+    async function ensureSession() {
+      if (sessionId) return;
+      const r = await fetch('/api/v1/chat/sessions', {
+        method: 'POST',
+        headers: { 'X-API-Key': apiKey }
+      });
+      const d = await r.json();
+      sessionId = d.id;
+    }
+
+    async function send() {
+      const input = document.getElementById('input');
+      const text = input.value.trim();
+      if (!text) return;
+      append('user', text);
+      input.value = '';
+      await ensureSession();
+      const r = await fetch('/api/v1/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-API-Key': apiKey },
+        body: JSON.stringify({ session_id: sessionId, message: text, stream: false })
+      });
+      const d = await r.json();
+      append('assistant', d.text);
+    }
+
+    function append(role, text) {
+      const div = document.createElement('div');
+      div.className = 'msg ' + role;
+      div.textContent = (role === 'user' ? '你: ' : '助手: ') + text;
+      document.getElementById('messages').appendChild(div);
+    }
+  </script>
+</body>
+</html>
